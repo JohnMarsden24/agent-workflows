@@ -74,3 +74,12 @@ test('a search that runs and matches nothing says no tickets matched', async () 
   const { result } = await planSelection(() => ({ total: 0, keys: [] }));
   assert.match(result.next, /^No tickets matched/);
 });
+
+test('a search that reports matches but returns no usable keys is reported as a failed search', async () => {
+  const { result, labels } = await planSelection(() => ({ total: 3, keys: [] }));
+  assert.deepEqual(labels, ['find tickets']);
+  assert.deepEqual(result.plan, []);
+  assert.equal(result.search.tracker, TRACKER);
+  assert.match(result.search.error, /3 matching tickets/);
+  assert.doesNotMatch(result.next, /No tickets matched/);
+});

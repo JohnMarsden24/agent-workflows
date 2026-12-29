@@ -145,8 +145,14 @@ Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. 
       .slice(0, 200);
   }
   const error = typeof listed?.error === 'string' ? listed.error.trim() : failure;
-  if (!listed || error) {
-    const why = error || 'The search stopped without an answer.';
+  found = (listed?.keys ?? []).map(toKey).filter((k) => KEY.test(k));
+  const total = listed?.total ?? found.length;
+  let why = error;
+  if (!why && !listed) why = 'The search stopped without an answer.';
+  if (!why && total > 0 && found.length === 0) {
+    why = `The search reported ${total} matching tickets but returned no usable keys.`;
+  }
+  if (why) {
     return {
       started: true,
       repo,
@@ -157,8 +163,7 @@ Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. 
       next: `The tracker could not be searched for "${select}". The access method tried was ${tracker}, and the search reported ${JSON.stringify(why.replace(/\.$/, ''))}. Say so in one line, naming that access method, and ask the user to restore access, such as by signing back in, before they run triage again. Then stop: there is no plan to confirm or build.`,
     };
   }
-  found = (listed.keys ?? []).map(toKey).filter((k) => KEY.test(k));
-  search = { total: listed.total ?? found.length };
+  search = { total };
 }
 found = [...new Set(found)];
 const capped = found.slice(MAX_TICKETS);
