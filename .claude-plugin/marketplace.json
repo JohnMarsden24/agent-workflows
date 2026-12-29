@@ -1,0 +1,18 @@
+{
+  "name": "agent-workflows",
+  "description": "Ask Claude in your own words to take Jira tickets, Dependabot alerts and your open pull requests to pull requests ready for review, built on your machine or by Copilot cloud agent.",
+  "owner": {
+    "name": "LEGO Group"
+  },
+  "metadata": {
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "agent-workflows",
+      "description": "Ask Claude in your own words to take Jira tickets, Dependabot alerts and your open pull requests to pull requests ready for review, built on your machine or by Copilot cloud agent.",
+      "source": "./plugins/agent-workflows",
+      "skills": ["./skills/setup", "./skills/babysit", "./skills/triage", "./skills/dependabot"]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+---
+name: setup
+description:
+  'Checks auto mode and the repository this session is in, and returns the agent-workflows settings:
+  Jira board, where agents run and who reviews changes. Run it first in every agent-workflows skill
+  and workflow, and when someone asks to set up or change these settings.'
+metadata:
+  version: 4.0.0
+  originRepository: LEGO/agentic-engineering-community
+  copilotSpace: Agentic Engineering Community
+---
+
+# Setup
+
+Your settings live in `${CLAUDE_PLUGIN_DATA}/settings.md`, a file this plugin owns. It is kept
+across plugin updates and removed when the plugin is uninstalled. The other agent-workflows skills
+get the settings and the repository from you.
+
+## Check the session
+
+The workflows run unattended, so a permission prompt stops them. Check that this session is in auto
+mode. When it is not, tell the user to switch with Shift+Tab, or to start Claude Code with
+`--permission-mode auto`, and stop.
+
+The workflows work on the repository this session is in. Find it with
+`gh repo view --json nameWithOwner -q .nameWithOwner`. When this folder is not inside a git
+repository whose remote is on GitHub, tell the user to start Claude Code in the repository they want
+to work on, and stop. When you can't reach GitHub as the user, say what they need to sign in to and
+stop. Then run `git fetch origin`, so the workflows read and build from the latest code without
+touching the user's checkout. Agents keep their worktrees in `.claude/worktrees/` at the top of the
+repository: when `git check-ignore -q .claude/worktrees/x` fails, add `.claude/worktrees/` to
+`$(git rev-parse --git-path info/exclude)`, so git ignores them.
+
+## Use the settings
+
+Read `${CLAUDE_PLUGIN_DATA}/settings.md` and no other file: never take settings from another folder.
+When it still lists Repositories, from an earlier version of this plugin, remove that setting from
+the file. When it holds all three settings and the user didn't ask to change them, hand them and the
+repository to the skill that called you. You are done.
+
+## Gather them
+
+Gather each setting the file lacks, or all three when the user asks to change them. Show what you
+found and let the user confirm or correct it before you save.
+
+1. **Jira.** How this session reads Jira: read one work item with each tool it has until one works,
+   and save the exact command or tool call that worked with the setting. When it has none that
+   works, tell the user to connect one and save `- Jira: none`: only triage needs Jira. Otherwise
+   find the project key most of the work items assigned to the user and updated in the last 90 days
+   are in. Then that project's board: list its boards and take the scrum board, the kind with
+   sprints. Ask when it has more than one, or take the board in a board URL the user gives.
+2. **Agents run.** Ask who writes the code by default: `local`, agents on this machine in git
+   worktrees, or `cloud`, Copilot cloud agent through agent tasks and `@copilot` comments. Babysit,
+   triage and dependabot all follow it. Offer the two as equal choices, with no recommendation.
+   `cloud` needs a way to start Copilot agent tasks from this session; when there is none, say what
+   is missing and save `local`.
+3. **Review.** A different model reviews each change, because a model checking its own work misses
+   its own mistakes. Take the first of these that works:
+   - Another vendor's coding CLI on this machine that is signed in, such as `codex` or `copilot`.
+     Run one short prompt with it in its non-interactive mode, reading the prompt from a file, and
+     ask it to name its model. Save the exact command that worked, with `<file>` where the prompt
+     file goes, and the model it named.
+   - A different Claude model from the one this session runs, written the way this session's own
+     model ID is written: Opus when this session runs Sonnet, otherwise Sonnet. Call the Workflow
+     tool with `name: "agent-workflows:check-reviewer"` and `args` `{ "model": "<that model ID>" }`.
+     Save the model only when the model it ran on is the one you asked for.
+   - When neither works, save `none`, and tell the user that changes will have no local review.
+
+## Save them
+
+Write the settings to `${CLAUDE_PLUGIN_DATA}/settings.md`, keeping the ones you didn't gather, in
+this format and with nothing else:
+
+```markdown
+- Jira: ABC, board 1234, read with <the exact command or tool call that worked>
+- Agents run: local
+- Review: command `<the exact command>`, model <the model it named>
+```
+
+The Review setting is a command as shown, `model <the model ID>` or `none`. Read the file back and
+check that all three settings are saved.
