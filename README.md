@@ -41,7 +41,7 @@ It works through review comments, failing checks and conflicts until each pull r
 review, then hands it off with a comment saying what's left. It covers your own pull requests and
 the ones Copilot opened for you. When it hands one off as ready, it requests reviews from the people
 or teams you pick at setup. When your repo's `AGENTS.md` or `CLAUDE.md` says who reviews, it
-requests those instead.
+requests those instead. Pick `none` and it requests nobody.
 
 Triage and Dependabot babysit every pull request they open, so you only pick up work that's ready
 for review.

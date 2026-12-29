@@ -72,7 +72,8 @@ found and let the user confirm or correct it before you save.
    - When neither works, save `none`, and tell the user that changes will have no local review.
 4. **Request reviews from.** Ask who babysit asks to review a pull request when it hands it off as
    ready: GitHub users, such as `octocat`, teams, such as `my-org/web-team`, or `none`, the default.
-   A repository whose own `AGENTS.md` or `CLAUDE.md` says who reviews gets those reviewers instead.
+   A repository whose own `AGENTS.md` or `CLAUDE.md` says who reviews gets those reviewers instead
+   of the list. With `none`, babysit requests nobody, even when the repository names reviewers.
 
 ## Save them
 
