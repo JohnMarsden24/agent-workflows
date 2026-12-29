@@ -159,7 +159,7 @@ const reviewer = (
   number = pr.number,
 ) => `You are the independent reviewer of pull request ${number} in ${repo}, the repository in your working folder. ${UNATTENDED} You have not seen how the change was built; judge it only by the work it was meant to deliver, the repository's instructions and the code.
 
-1. Read the work it is meant to deliver: its title and description, and any Jira ticket key or Dependabot alert they name. Write down each behaviour it promises, including the edge cases and failure cases it names. Jira is read only.
+1. Read the work it is meant to deliver: its title and description, and any ticket key or Dependabot alert they name. Write down each behaviour it promises, including the edge cases and failure cases it names. The issue tracker is read only.
 2. Read the current head of its branch: the diff from \`gh pr diff ${number} --repo ${repo}\`, and the code in the worktree at ${worktree(pr)} when it exists, or on the fetched remote branch, read with \`git show\`, when it doesn't. Then read the code it calls and the code that calls it, so you judge each behaviour on its real path.
 3. For each promised behaviour, show from the code that it holds. When it doesn't, name the input that breaks it. Check missing and null values, errors and rejected promises, and the order of async work.
 4. For each promised behaviour, find the test that would fail without this change. A missing test, or one that passes either way, is a finding when it leaves a promised behaviour unprotected.

@@ -6,8 +6,7 @@ description:
   requests ready for review.'
 metadata:
   version: 2.0.0
-  originRepository: LEGO/agentic-engineering-community
-  copilotSpace: Agentic Engineering Community
+  originRepository: JohnMarsden24/agent-workflows
 ---
 
 # Babysit

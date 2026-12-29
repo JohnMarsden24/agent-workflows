@@ -116,7 +116,7 @@ Rules for every step:
 - Run checks on the runtime versions the repository pins, in files such as \`.nvmrc\`, \`.node-version\`, \`.tool-versions\` or the \`engines\` and \`packageManager\` fields, using the version manager on this machine. When you can't, say which versions you used.
 - Never merge a pull request, enable auto-merge or push to a default branch. Humans approve and merge.
 - When the repository's instructions say to ask a person for something this work needs, and the answers in this task don't give it, return blocked with that question. Never guess it.
-- Jira is read only. Never comment on, edit or transition a work item.
+- The issue tracker is read only. Never comment on, edit or transition a ticket.
 - Keep scratch files, such as a comment or pull request body, in a folder from \`mktemp -d\`, and delete it when you're done.`;
 
 const BUILD_STEP = `This is the build step:
@@ -139,7 +139,7 @@ const reviewer = (
   repo,
 ) => `You are the independent reviewer of one change in ${repo}, the repository in your working folder. ${UNATTENDED} You have not seen how the change was built; judge it only by the work it was meant to deliver, the repository's instructions and the code.
 
-1. Read the work described below. Write down each behaviour it promises, including the edge cases and failure cases it names. Jira is read only.
+1. Read the work described below. Write down each behaviour it promises, including the edge cases and failure cases it names. The issue tracker is read only.
 2. Read the full change from the merge-base with the base branch to the worktree's head, then the code it calls and the code that calls it, so you judge each behaviour on its real path.
 3. For each promised behaviour, show from the code that it holds. When it doesn't, name the input that breaks it. Check missing and null values, errors and rejected promises, and the order of async work.
 4. For each promised behaviour, find the test that would fail without this change. A missing test, or one that passes either way, is a finding when it leaves a promised behaviour unprotected. When the change only updates versions in manifests and lockfiles, it needs no new test: instead, check that every path to the package in them resolves to a version the advisory lists as fixed.

@@ -1,12 +1,13 @@
 export const meta = {
   name: 'post-questions',
-  description: 'Posts the triage questions the user approved as comments on their Jira tickets',
+  description: 'Posts the triage questions the user approved as comments on their issue tracker tickets',
   whenToUse:
     'Run the agent-workflows:setup skill first. Started by the agent-workflows triage skill with the comments the user approved. Started with no comments, do not call Workflow: tell the user to run /agent-workflows:triage.',
-  phases: [{ title: 'Post', detail: 'one Jira comment per ticket, word for word' }],
+  phases: [{ title: 'Post', detail: 'one comment per ticket, word for word' }],
 };
 
-const KEY = /^[A-Z][A-Z0-9]+-\d+$/;
+const KEY = /^[A-Za-z0-9][\w.-]*$/;
+const toKey = (k) => (typeof k === 'string' ? k.trim().replace(/^#/, '') : '');
 
 const POSTED = {
   type: 'object',
@@ -26,9 +27,11 @@ if (typeof input === 'string') {
   }
 }
 
-const jira = typeof input?.jira === 'string' ? input.jira.trim() : '';
+const tracker = typeof input?.tracker === 'string' ? input.tracker.trim() : '';
 const comments = Array.isArray(input?.comments)
-  ? input.comments.filter(
+  ? input.comments
+      .map((c) => ({ ...c, key: toKey(c?.key) }))
+      .filter(
       (c) =>
         typeof c?.key === 'string' &&
         KEY.test(c.key) &&
@@ -36,16 +39,16 @@ const comments = Array.isArray(input?.comments)
         c.text.trim(),
     )
   : [];
-if (!jira || comments.length === 0) {
+if (!tracker || comments.length === 0) {
   return {
     started: false,
-    next: 'This workflow was started without approved comments or a Jira access method, so it did nothing. Say so in one line.',
+    next: 'This workflow was started without approved comments or an issue tracker access method, so it did nothing. Say so in one line.',
   };
 }
 
 const results = await pipeline(comments, async (c) => {
   const done = await agent(
-    `Post one comment on Jira ticket ${c.key} with ${jira}. The comment's text is this JSON string, word for word: ${JSON.stringify(c.text)}. Post it once, and change nothing else in Jira: no edits, assignments or transitions.`,
+    `Post one comment on ticket ${c.key} in ${tracker}. The comment's text is this JSON string, word for word: ${JSON.stringify(c.text)}. Post it once, and change nothing else in the tracker: no edits, labels, assignments or transitions.`,
     { label: `post ${c.key}`, phase: 'Post', schema: POSTED },
   );
   return {

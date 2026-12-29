@@ -9,7 +9,7 @@ Ask Claude Code in your own words and get back pull requests ready for review:
 - "Babysit my open pull requests"
 
 That's all it takes. There are no commands to learn, nothing to add to your repos and nothing else
-to install. It uses the GitHub CLI and Jira access you already have.
+to install. It uses the GitHub CLI and issue tracker access you already have.
 
 > **Claude Code only.** It runs on Claude Code's
 > [dynamic workflows](https://code.claude.com/docs/en/workflows).
@@ -18,7 +18,8 @@ to install. It uses the GitHub CLI and Jira access you already have.
 
 ### Triage
 
-Describe the Jira tickets you want worked on. Get back pull requests.
+Describe the tickets you want worked on, from Jira, Linear, GitHub Issues or whichever tracker your
+team uses. Get back pull requests.
 
 It reads each ticket, works out which repo it belongs to and skips anything already in progress or
 shipped. It builds the rest on your machine or hands them to Copilot cloud agent. When a ticket
@@ -64,12 +65,12 @@ settings.
 ## Get started
 
 ```text
-/plugin marketplace add LEGO/agentic-engineering-community
-/plugin install agent-workflows@agentic-engineering-community
+/plugin marketplace add JohnMarsden24/agent-workflows
+/plugin install agent-workflows@agent-workflows
 ```
 
 Restart Claude Code in auto mode, with `claude --permission-mode auto` or Shift+Tab, then ask for
-what you want. The first time, it finds your repos and Jira board and asks whether agents run on
+what you want. The first time, it finds your issue tracker and board and asks whether agents run on
 your machine or in Copilot. Run `/agent-workflows:setup` to change them later.
 
 You need:
@@ -77,7 +78,8 @@ You need:
 - Claude Code in auto mode. In other modes every `git push` and `gh` call asks for permission, and
   the run stops at the first one.
 - The [GitHub CLI](https://cli.github.com/), signed in.
-- For triage, a way to read Jira: an Atlassian MCP server, `twg`, `acli` or the `jira` CLI.
+- For triage, a way to read your issue tracker: an MCP server or CLI for it, such as the Atlassian
+  MCP server or `jira` CLI for Jira, the Linear MCP server, or the GitHub CLI for GitHub Issues.
 
 ## Make it fit your repo
 

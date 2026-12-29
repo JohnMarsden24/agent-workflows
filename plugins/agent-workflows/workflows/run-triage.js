@@ -1,7 +1,7 @@
 export const meta = {
   name: 'run-triage',
   description:
-    'Takes confirmed Jira tickets to pull requests ready for review, built locally or by Copilot',
+    'Takes confirmed issue tracker tickets to pull requests ready for review, built locally or by Copilot',
   whenToUse:
     'Run the agent-workflows:setup skill first. Started by the agent-workflows triage skill with the tickets the user confirmed. Started with no tickets, do not call Workflow: tell the user to run /agent-workflows:triage.',
   phases: [
@@ -121,7 +121,7 @@ Rules for every step:
 - Run checks on the runtime versions the repository pins, in files such as \`.nvmrc\`, \`.node-version\`, \`.tool-versions\` or the \`engines\` and \`packageManager\` fields, using the version manager on this machine. When you can't, say which versions you used.
 - Never merge a pull request, enable auto-merge or push to a default branch. Humans approve and merge.
 - When the repository's instructions say to ask a person for something this work needs, and the answers in this task don't give it, return blocked with that question. Never guess it.
-- Jira is read only. Never comment on, edit or transition a work item.
+- The issue tracker is read only. Never comment on, edit or transition a ticket.
 - Keep scratch files, such as a comment or pull request body, in a folder from \`mktemp -d\`, and delete it when you're done.`;
 
 const BUILD_STEP = `This is the build step:
@@ -144,7 +144,7 @@ const reviewer = (
   repo,
 ) => `You are the independent reviewer of one change in ${repo}, the repository in your working folder. ${UNATTENDED} You have not seen how the change was built; judge it only by the work it was meant to deliver, the repository's instructions and the code.
 
-1. Read the work described below. Write down each behaviour it promises, including the edge cases and failure cases it names. Jira is read only.
+1. Read the work described below. Write down each behaviour it promises, including the edge cases and failure cases it names. The issue tracker is read only.
 2. Read the full change from the merge-base with the base branch to the worktree's head, then the code it calls and the code that calls it, so you judge each behaviour on its real path.
 3. For each promised behaviour, show from the code that it holds. When it doesn't, name the input that breaks it. Check missing and null values, errors and rejected promises, and the order of async work.
 4. For each promised behaviour, find the test that would fail without this change. A missing test, or one that passes either way, is a finding when it leaves a promised behaviour unprotected.
@@ -162,17 +162,19 @@ if (typeof input === 'string') {
   }
 }
 
-const isTicket = (t) =>
-  typeof t?.key === 'string' && /^[A-Z][A-Z0-9]+-\d+$/.test(t.key) && ROUTES.includes(t.route);
+const toKey = (k) => (typeof k === 'string' ? k.trim().replace(/^#/, '') : '');
+const isTicket = (t) => /^[A-Za-z0-9][\w.-]*$/.test(t.key) && ROUTES.includes(t.route);
 
 const repo =
   typeof input?.repo === 'string' && /^[\w.-]+\/[\w.-]+$/.test(input.repo) ? input.repo : '';
-const tickets = Array.isArray(input?.tickets) ? input.tickets.filter(isTicket) : [];
-const jira = typeof input?.jira === 'string' ? input.jira.trim() : '';
-if (tickets.length === 0 || !jira || !repo) {
+const tickets = Array.isArray(input?.tickets)
+  ? input.tickets.map((t) => ({ ...t, key: toKey(t?.key) })).filter(isTicket)
+  : [];
+const tracker = typeof input?.tracker === 'string' ? input.tracker.trim() : '';
+if (tickets.length === 0 || !tracker || !repo) {
   return {
     started: false,
-    next: 'This workflow was started without confirmed tickets, a repository or a Jira access method, so it did nothing. Say so in one line and tell the user to run /agent-workflows:triage.',
+    next: 'This workflow was started without confirmed tickets, a repository or an issue tracker access method, so it did nothing. Say so in one line and tell the user to run /agent-workflows:triage.',
   };
 }
 
@@ -211,7 +213,7 @@ const notes = (t) =>
     ? ` Notes from triage research: ${t.notes.trim()}`
     : '';
 const item = (t) =>
-  `The work item is Jira ticket ${t.key}. Read its description, comments and attachments with ${jira}. The base branch is ${base(t)}.${notes(t)}${answered}`;
+  `The work item is ticket ${t.key} in ${tracker}. Read its description, comments and attachments that way; the tracker is read only. The base branch is ${base(t)}.${notes(t)}${answered}`;
 
 async function babysit(t, number, extra) {
   try {
@@ -312,7 +314,7 @@ async function local(t) {
 
 async function copilot(t) {
   const handed = await agent(
-    `Hand Jira ticket ${t.key} to Copilot's cloud agent for ${repo}. Read the ticket with ${jira}; Jira is read only. Copilot cannot read Jira, so write the task description yourself: the ticket's summary, description, acceptance criteria and the answers in its comments${t.notes ? ', the notes below' : ''}. Work out the pull request title that the repository's instructions and recent pull requests ask for, with ${t.key} as the ticket, written in full with no placeholder. Then add these rules for Copilot: open exactly one pull request, give it exactly that title, name ${t.key} in its description and use the runtime versions the repository pins${answers.length ? ", then the user's answers below, word for word" : ''}. Write it to a file in a new folder from \`mktemp -d\` and run \`gh agent-task create --repo ${repo} -F <file>\`${
+    `Hand ticket ${t.key} from ${tracker} to Copilot's cloud agent for ${repo}. Read the ticket that way; the tracker is read only. Copilot may not be able to read the tracker, so write the task description yourself: the ticket's summary, description, acceptance criteria and the answers in its comments${t.notes ? ', the notes below' : ''}. Work out the pull request title that the repository's instructions and recent pull requests ask for, with ${t.key} as the ticket, written in full with no placeholder. Then add these rules for Copilot: open exactly one pull request, give it exactly that title, name ${t.key} in its description and use the runtime versions the repository pins${answers.length ? ", then the user's answers below, word for word" : ''}. Write it to a file in a new folder from \`mktemp -d\` and run \`gh agent-task create --repo ${repo} -F <file>\`${
       t.base ? ` with \`--base ${t.base}\`` : ''
     }, then delete the folder. Return the session id it prints.${notes(t)}${answered}`,
     { label: `hand off ${t.key}`, phase: 'Copilot', schema: HANDED },

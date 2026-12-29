@@ -1,50 +1,48 @@
 ---
 name: triage
 description:
-  'Takes the Jira tickets for the repository this session is in to pull requests ready for review,
-  built locally or by Copilot cloud agent. Use when someone asks to triage, pick up or work Jira
-  tickets.'
+  'Takes the issue tracker tickets for the repository this session is in to pull requests ready for
+  review, built locally or by Copilot cloud agent. Use when someone asks to triage, pick up or work
+  tickets or issues from Jira, Linear, GitHub Issues or another tracker.'
 metadata:
-  version: 3.0.0
-  originRepository: LEGO/agentic-engineering-community
-  copilotSpace: Agentic Engineering Community
+  version: 4.0.0
+  originRepository: JohnMarsden24/agent-workflows
 ---
 
 # Triage
 
-You orchestrate: workflows read Jira and the code, and you show their results to the user and start
+You orchestrate: workflows read the issue tracker and the code, and you show their results to the user and start
 the next one. `plan-triage` researches the tickets and routes each one, you confirm the plan once,
 and `run-triage` builds them unattended. `post-questions` posts the questions the user approves in
-step 7, the only writes to Jira. Everything happens in the repository setup hands back; tickets for
+step 7, the only writes to the tracker. Everything happens in the repository setup hands back; tickets for
 other repositories are left out.
 
 ## 1. Check the setup
 
 Run the `agent-workflows:setup` skill. Go on only when it hands back the repository and your
-settings with a Jira access method. Use that method for the whole run.
+settings with a Tracker that is not `none`. Use its access method for the whole run.
 
 ## 2. Plan the tickets
 
 The user's request sets the tickets: keys it lists, or a selection it describes, such as "unassigned
 tickets" or "my tickets in progress". Pass a description as one selection, in the user's words; the
-workflow turns it into a JQL query. Ask how to pick them only when the request gives neither:
+workflow turns it into a query for the tracker. Ask how to pick them only when the request gives neither:
 
-- the open sprint of their board, from setup's settings,
+- the current sprint, cycle or iteration of their board, from setup's settings,
 - by label,
 - by status,
-- or a JQL query they give.
+- or a query in the tracker's own syntax they give, such as JQL.
 
 Call the Workflow tool with `name: "agent-workflows:plan-triage"` and these `args`, with the
-repository from setup, and the Jira project key, board and "Agents run" from setup's settings:
+repository from setup, and the Tracker and "Agents run" from setup's settings:
 
 ```json
 {
-  "jira": "<how setup says this session reads Jira>",
+  "tracker": "<the tracker and how setup says this session reads it>",
   "mode": "local | cloud",
   "repo": "<owner/repo>",
-  "project": "<the Jira project key>",
-  "board": "<the board number>",
-  "keys": ["ABC-123"],
+  "scope": "<the project, team, board or repository from the Tracker setting>",
+  "keys": ["<a ticket key, such as ABC-123 or #42>"],
   "select": "<the selection, when there are no keys>"
 }
 ```
@@ -77,7 +75,7 @@ in other repositories," and name them only when the user asks.
 Show one numbered table: key, summary, route and reason. Ask once: run the `local` and `copilot`
 tickets, or change the plan. The user can drop tickets, move one between `local` and `copilot`, or
 move an `unsure` one to either. When the user changes it, show the new table and ask again. When
-they correct the selection, in their words or as JQL, plan again from step 2.
+they correct the selection, in their words or as a query, plan again from step 2.
 
 When the plan returns `questions`, things the repository's instructions say to ask a person for, ask
 each one in the same message, once for the whole run. Keep each answer word for word.
@@ -92,13 +90,13 @@ confirmed `local` and `copilot` rows:
 
 ```json
 {
-  "jira": "<how setup says this session reads Jira>",
+  "tracker": "<the tracker and how setup says this session reads it>",
   "repo": "<owner/repo>",
   "reviewer": { "command": "<the command>" },
   "answers": [{ "question": "<a question from the plan>", "answer": "<the user's answer>" }],
   "tickets": [
     {
-      "key": "ABC-123",
+      "key": "<the ticket key>",
       "route": "local | copilot",
       "base": "<base branch, only when the row has one>",
       "notes": "<the row's notes, word for word, when it has some>"
@@ -129,8 +127,8 @@ word:
 
 ```json
 {
-  "jira": "<how setup says this session reads Jira>",
-  "comments": [{ "key": "ABC-123", "text": "<the approved comment>" }]
+  "tracker": "<the tracker and how setup says this session reads it>",
+  "comments": [{ "key": "<the ticket key>", "text": "<the approved comment>" }]
 }
 ```
 

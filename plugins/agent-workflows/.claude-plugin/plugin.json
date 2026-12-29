@@ -1,10 +1,10 @@
 {
   "name": "agent-workflows",
-  "description": "Ask Claude in your own words to take Jira tickets, Dependabot alerts and your open pull requests to pull requests ready for review, built on your machine or by Copilot cloud agent.",
+  "description": "Ask Claude in your own words to take issue tracker tickets, Dependabot alerts and your open pull requests to pull requests ready for review, built on your machine or by Copilot cloud agent.",
   "author": {
-    "name": "The LEGO Group"
+    "name": "Jonny Marsden"
   },
   "metadata": {
-    "version": "0.13.0"
+    "version": "0.14.0"
   }
 }

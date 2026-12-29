@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-triage',
   description:
-    'Researches Jira tickets for this repository and routes each one to a local build, Copilot or a question',
+    'Researches issue tracker tickets for this repository and routes each one to a local build, Copilot or a question',
   whenToUse:
     'Run the agent-workflows:setup skill first. Started by the agent-workflows triage skill with the tickets to plan. Started with no tickets, do not call Workflow: tell the user to run /agent-workflows:triage.',
   phases: [
@@ -15,11 +15,12 @@ export const meta = {
 
 const MAX_TICKETS = 20;
 const MODES = ['local', 'cloud'];
-const KEY = /^[A-Z][A-Z0-9]+-\d+$/;
+const KEY = /^[A-Za-z0-9][\w.-]*$/;
+const toKey = (k) => (typeof k === 'string' ? k.trim().replace(/^#/, '') : '');
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const BELONGS = ['yes', 'no', 'unsure'];
 
-const ORDER = 'ORDER BY priority DESC, Rank ASC';
+const ORDER = 'highest priority first, then by rank or manual order where the tracker has one';
 
 const FOUND = {
   type: 'object',
@@ -79,15 +80,15 @@ const RESEARCH = {
   },
 };
 
-const readOnly = (jira) =>
-  `You run unattended inside a workflow, and your final answer goes back to it. Read Jira with ${jira}. Jira and GitHub are read only for you: read, never comment, edit, assign or transition. Change no files. Put no URLs in your answer.`;
+const readOnly = (tracker) =>
+  `You run unattended inside a workflow, and your final answer goes back to it. The issue tracker is ${tracker}; read it that way. The tracker and GitHub are read only for you: read, never comment, edit, label, assign or transition. Change no files. Put no URLs in your answer.`;
 
-const research = (key, repo, jira) =>
-  `Research Jira ticket ${key} for triage in ${repo}, the repository in your working folder, so a person can decide who builds it. ${readOnly(jira)}
+const research = (key, repo, tracker) =>
+  `Research ticket ${key} for triage in ${repo}, the repository in your working folder, so a person can decide who builds it. ${readOnly(tracker)}
 
 1. Read the ticket: summary, description, acceptance criteria, comments, components, labels and links.
 2. Decide whether the work it asks for is built in this repository. The repository's own instructions and skills come first: when they say what it owns or how to tell, follow them. Otherwise read its code. Answer no when the work belongs in another repository, and unsure when the evidence doesn't settle it. When it belongs here, note what an engineer should know before starting: the files involved, related pull requests and constraints in the code.
-3. Check whether work on it is already in progress: an open pull request that names its key in its title or description, \`gh pr list --repo ${repo} --state open --search "${key}" --json number,title\`, or a Copilot agent task for ${repo} with its key in its pull request title, \`gh agent-task list --limit 100 --json state,pullRequestTitle,repository\`. When nothing is open on it, check whether a merged pull request that names its key already delivers what it asks for: \`gh pr list --repo ${repo} --state merged --search "${key}" --json number,title\`. Name it as shipped.
+3. Check whether work on it is already in progress: an open pull request that names its key in its title or description, or links it, such as \`Fixes #${key}\` for a GitHub issue, \`gh pr list --repo ${repo} --state open --search "${key}" --json number,title\`, or a Copilot agent task for ${repo} with its key in its pull request title, \`gh agent-task list --limit 100 --json state,pullRequestTitle,repository\`. When nothing is open on it, check whether a merged pull request that names its key already delivers what it asks for: \`gh pr list --repo ${repo} --state merged --search "${key}" --json number,title\`. Name it as shipped.
 4. Decide whether an engineer could start from the ticket as written: it says what to build. When it doesn't, write the one question that would settle it, and the answer you would suggest, with the reason from the ticket or the code. A good suggestion lets the reporter reply "yes".
 5. List what the repository's instructions or skills say to ask a person for that building this ticket needs and the ticket doesn't give, such as a release branch or a reviewer to request. Write each as one question. Leave the list empty when there is nothing.
 
@@ -104,39 +105,34 @@ if (typeof input === 'string') {
   }
 }
 
-const jira = typeof input?.jira === 'string' ? input.jira.trim() : '';
+const tracker = typeof input?.tracker === 'string' ? input.tracker.trim() : '';
 const mode = MODES.includes(input?.mode) ? input.mode : null;
 const repo = typeof input?.repo === 'string' && REPO.test(input.repo) ? input.repo : '';
-const keys = Array.isArray(input?.keys) ? input.keys.filter((k) => KEY.test(k)) : [];
+const keys = Array.isArray(input?.keys) ? input.keys.map(toKey).filter((k) => KEY.test(k)) : [];
 const select = typeof input?.select === 'string' ? input.select.trim() : '';
-const project = typeof input?.project === 'string' ? input.project.trim() : '';
-const board = typeof input?.board === 'string' ? input.board.trim() : '';
+const scope = typeof input?.scope === 'string' ? input.scope.trim() : '';
 
-if (!jira || !mode || !repo || (keys.length === 0 && !select)) {
+if (!tracker || !mode || !repo || (keys.length === 0 && !select)) {
   return {
     started: false,
-    next: 'This workflow was started without tickets, a repository, a Jira access method or a mode, so it did nothing. Say so in one line and tell the user to run /agent-workflows:triage.',
+    next: 'This workflow was started without tickets, a repository, an issue tracker access method or a mode, so it did nothing. Say so in one line and tell the user to run /agent-workflows:triage.',
   };
 }
 
-const scoped = [
-  project &&
-    `Scope it to project ${project} unless the selection names another project or a board.`,
-  board && `The user's board is ${board}, for a selection that names their board or its sprint.`,
-]
-  .filter(Boolean)
-  .join(' ');
+const scoped = scope
+  ? `Scope it to ${scope} unless the selection names another project, team or board. When it names a board, that is the user's board, for a selection that names their board or its sprint, cycle or iteration.`
+  : '';
 
 let found = keys;
 let search = null;
 if (found.length === 0) {
   const listed = await agent(
-    `Find the Jira tickets that match this selection: "${select}". ${readOnly(jira)}
-Write the selection as one JQL query.${scoped ? ` ${scoped}` : ''} Leave out tickets in the Done status category unless the selection asks for them. End the query with \`${ORDER}\` unless the selection asks for another order.
+    `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
+Write the selection as one query in the tracker's own syntax, such as JQL for Jira or a search for GitHub Issues.${scoped ? ` ${scoped}` : ''} Leave out closed and done tickets unless the selection asks for them. Order the results ${ORDER}, unless the selection asks for another order.
 Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order.`,
     { label: 'find tickets', phase: 'Find', schema: FOUND },
   );
-  found = (listed?.keys ?? []).filter((k) => KEY.test(k));
+  found = (listed?.keys ?? []).map(toKey).filter((k) => KEY.test(k));
   if (listed) search = { total: listed.total ?? found.length };
 }
 found = [...new Set(found)];
@@ -195,7 +191,7 @@ const unfinished = (key) => ({
 
 log(`Researching ${found.length} ticket(s) for ${repo}.`);
 const researched = await pipeline(found, (key) =>
-  agent(research(key, repo, jira), {
+  agent(research(key, repo, tracker), {
     label: `research ${key}`,
     phase: 'Research',
     schema: RESEARCH,

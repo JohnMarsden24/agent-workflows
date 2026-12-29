@@ -5,8 +5,7 @@ description:
   review. Use when someone asks to fix Dependabot or security alerts.'
 metadata:
   version: 3.0.0
-  originRepository: LEGO/agentic-engineering-community
-  copilotSpace: Agentic Engineering Community
+  originRepository: JohnMarsden24/agent-workflows
 ---
 
 # Dependabot

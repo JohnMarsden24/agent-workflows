@@ -2,12 +2,11 @@
 name: setup
 description:
   'Checks auto mode and the repository this session is in, and returns the agent-workflows settings:
-  Jira board, where agents run and who reviews changes. Run it first in every agent-workflows skill
+  issue tracker, where agents run and who reviews changes. Run it first in every agent-workflows skill
   and workflow, and when someone asks to set up or change these settings.'
 metadata:
-  version: 4.0.0
-  originRepository: LEGO/agentic-engineering-community
-  copilotSpace: Agentic Engineering Community
+  version: 5.0.0
+  originRepository: JohnMarsden24/agent-workflows
 ---
 
 # Setup
@@ -43,12 +42,17 @@ repository to the skill that called you. You are done.
 Gather each setting the file lacks, or all three when the user asks to change them. Show what you
 found and let the user confirm or correct it before you save.
 
-1. **Jira.** How this session reads Jira: read one work item with each tool it has until one works,
-   and save the exact command or tool call that worked with the setting. When it has none that
-   works, tell the user to connect one and save `- Jira: none`: only triage needs Jira. Otherwise
-   find the project key most of the work items assigned to the user and updated in the last 90 days
-   are in. Then that project's board: list its boards and take the scrum board, the kind with
-   sprints. Ask when it has more than one, or take the board in a board URL the user gives.
+1. **Tracker.** The issue tracker that holds this repository's tickets, such as Jira, Linear,
+   GitHub Issues or Azure Boards, and how this session reads it. Find the trackers this session can
+   reach through its MCP servers and CLIs. GitHub Issues counts only when the repository has issues
+   enabled and has issues. Ask which one holds the work when it can reach more than one. Read one
+   ticket with each tool it has for that tracker until one works, and save the exact command or tool
+   call that worked. When none works, tell the user to connect one and save `- Tracker: none`: only
+   triage needs a tracker. Otherwise find the scope the user's tickets live in: the project or team
+   most of the tickets assigned to the user and updated in the last 90 days are in, and its board
+   when the tracker has boards, preferring the one with sprints, cycles or iterations. Ask when it
+   has more than one, or take the one in a URL the user gives. For GitHub Issues the scope is the
+   repository.
 2. **Agents run.** Ask who writes the code by default: `local`, agents on this machine in git
    worktrees, or `cloud`, Copilot cloud agent through agent tasks and `@copilot` comments. Babysit,
    triage and dependabot all follow it. Offer the two as equal choices, with no recommendation.
@@ -72,7 +76,7 @@ Write the settings to `${CLAUDE_PLUGIN_DATA}/settings.md`, keeping the ones you 
 this format and with nothing else:
 
 ```markdown
-- Jira: ABC, board 1234, read with <the exact command or tool call that worked>
+- Tracker: Jira, project ABC, board 1234, read with <the exact command or tool call that worked>
 - Agents run: local
 - Review: command `<the exact command>`, model <the model it named>
 ```
