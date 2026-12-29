@@ -220,6 +220,7 @@ async function babysit(t, number, extra) {
     const run = await workflow('agent-workflows:run-babysit', {
       repo,
       reviewer: reviewWith,
+      requestReviews: input.requestReviews,
       answers,
       prs: [{ number, mode: t.route === 'local' ? 'local' : 'cloud', ...extra }],
     });

@@ -4,7 +4,7 @@ description:
   'Fixes the open Dependabot alerts in the repository this session is in, in pull requests ready for
   review. Use when someone asks to fix Dependabot or security alerts.'
 metadata:
-  version: 3.0.0
+  version: 3.1.0
   originRepository: JohnMarsden24/agent-workflows
 ---
 
@@ -55,7 +55,8 @@ each one in the same message, once for the whole run. Keep each answer word for 
 ## 4. Start the workflow
 
 Pass setup's Review setting as `reviewer`: `{ "command": "<the command>" }` for a command,
-`{ "model": "<the model ID>" }` for a model, or `{}` for `none`.
+`{ "model": "<the model ID>" }` for a model, or `{}` for `none`. Pass setup's "Request reviews
+from" setting as `requestReviews`: a list of its users and teams, or `[]` for `none`.
 
 Call the Workflow tool with `name: "agent-workflows:run-dependabot"` and these `args`:
 
@@ -63,6 +64,7 @@ Call the Workflow tool with `name: "agent-workflows:run-dependabot"` and these `
 {
   "repo": "<owner/repo>",
   "reviewer": { "command": "<the command>" },
+  "requestReviews": ["octocat", "my-org/web-team"],
   "answers": [{ "question": "<a question from the plan>", "answer": "<the user's answer>" }],
   "fixes": [
     {

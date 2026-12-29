@@ -219,6 +219,7 @@ async function babysit(f, number, extra) {
     const run = await workflow('agent-workflows:run-babysit', {
       repo,
       reviewer: reviewWith,
+      requestReviews: input.requestReviews,
       answers,
       prs: [{ number, mode: f.mode, ...extra }],
     });
