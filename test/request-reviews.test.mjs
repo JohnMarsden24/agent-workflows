@@ -50,7 +50,9 @@ test('a ready handoff requests each reviewer in its own call between leaving dra
     assert.ok(ready < at && at < comment, `${reviewer} is requested after gh pr ready`);
   }
   assert.match(prompt, /repository's instructions say who reviews, request those reviewers instead/);
-  assert.match(prompt, /Name each reviewer GitHub refused/);
+  assert.match(prompt, /Leave out the pull request's author/);
+  assert.match(prompt, /Note each request GitHub refuses and its reason, then go on to the next/);
+  assert.match(prompt, /Name each reviewer GitHub refused in step 3 and its reason, and say the same in humanTodo/);
 });
 
 test('none requests nobody', async () => {
