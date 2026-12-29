@@ -5,7 +5,7 @@ description:
   agent tasks, ready for review. Use when someone asks to babysit, shepherd or get their pull
   requests ready for review.'
 metadata:
-  version: 2.0.0
+  version: 2.1.0
   originRepository: JohnMarsden24/agent-workflows
 ---
 
@@ -46,7 +46,8 @@ silently: say why each left-out pull request is left out.
 ## 4. Start the workflow
 
 Pass setup's Review setting as `reviewer`: `{ "command": "<the command>" }` for a command,
-`{ "model": "<the model ID>" }` for a model, or `{}` for `none`.
+`{ "model": "<the model ID>" }` for a model, or `{}` for `none`. Pass setup's Request reviews from
+setting as `requestReviewers`: its logins and teams as a list of strings, or `[]` for `none`.
 
 Call the Workflow tool with `name: "agent-workflows:run-babysit"` and these `args`:
 
@@ -54,6 +55,7 @@ Call the Workflow tool with `name: "agent-workflows:run-babysit"` and these `arg
 {
   "repo": "<owner/repo>",
   "reviewer": { "command": "<the command>" },
+  "requestReviewers": ["octocat", "my-org/web-reviewers"],
   "prs": [
     {
       "number": 123,

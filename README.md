@@ -38,8 +38,9 @@ package. Merging it closes the alerts.
 Get your open pull requests ready for review.
 
 It works through review comments, failing checks and conflicts until each pull request is ready for
-review, then hands it off with a comment saying what's left. It covers your own pull requests and
-the ones Copilot opened for you.
+review, then hands it off with a comment saying what's left. When it hands one off as ready, it asks
+the reviewers you picked at setup to review it, or the ones your repo's `AGENTS.md` or `CLAUDE.md`
+names. It covers your own pull requests and the ones Copilot opened for you.
 
 Triage and Dependabot babysit every pull request they open, so you only pick up work that's ready
 for review.
@@ -66,7 +67,8 @@ comment saying what's left.
 
 Restart Claude Code in auto mode, with `claude --permission-mode auto` or Shift+Tab, then ask for
 what you want. The first time, it finds your issue tracker and board and asks whether agents run on
-your machine or in Copilot. Run `/agent-workflows:setup` to change them later.
+your machine or in Copilot, and who to ask to review pull requests that are ready, if anyone. Run
+`/agent-workflows:setup` to change them later.
 
 You need:
 

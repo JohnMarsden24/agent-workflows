@@ -2,10 +2,11 @@
 name: setup
 description:
   'Checks auto mode and the repository this session is in, and returns the agent-workflows settings:
-  issue tracker, where agents run and who reviews changes. Run it first in every agent-workflows skill
+  issue tracker, where agents run, who reviews changes and who is asked to review handed-off pull
+  requests. Run it first in every agent-workflows skill
   and workflow, and when someone asks to set up or change these settings.'
 metadata:
-  version: 5.0.0
+  version: 5.1.0
   originRepository: JohnMarsden24/agent-workflows
 ---
 
@@ -34,12 +35,12 @@ repository: when `git check-ignore -q .claude/worktrees/x` fails, add `.claude/w
 
 Read `${CLAUDE_PLUGIN_DATA}/settings.md` and no other file: never take settings from another folder.
 When it still lists Repositories, from an earlier version of this plugin, remove that setting from
-the file. When it holds all three settings and the user didn't ask to change them, hand them and the
+the file. When it holds all four settings and the user didn't ask to change them, hand them and the
 repository to the skill that called you. You are done.
 
 ## Gather them
 
-Gather each setting the file lacks, or all three when the user asks to change them. Show what you
+Gather each setting the file lacks, or all four when the user asks to change them. Show what you
 found and let the user confirm or correct it before you save.
 
 1. **Tracker.** The issue tracker that holds this repository's tickets, such as Jira, Linear,
@@ -69,6 +70,13 @@ found and let the user confirm or correct it before you save.
      tool with `name: "agent-workflows:check-reviewer"` and `args` `{ "model": "<that model ID>" }`.
      Save the model only when the model it ran on is the one you asked for.
    - When neither works, save `none`, and tell the user that changes will have no local review.
+4. **Request reviews from.** Ask who babysit asks to review a pull request when it hands it off as
+   ready: GitHub users, teams, or none. `none` is the default, and keeps handoffs as they were. Say
+   that this is not the Review setting above, which is the model that checks changes on this
+   machine, and that a repository whose own `AGENTS.md` or `CLAUDE.md` says who reviews gets those
+   people instead. Check each name: a user with `gh api users/<login>`, a team, written
+   `<org>/<team-slug>`, with `gh api orgs/<org>/teams/<team-slug>`. Save the ones that exist, and
+   tell the user which ones did not.
 
 ## Save them
 
@@ -79,7 +87,9 @@ this format and with nothing else:
 - Tracker: Jira, project ABC, board 1234, read with <the exact command or tool call that worked>
 - Agents run: local
 - Review: command `<the exact command>`, model <the model it named>
+- Request reviews from: none
 ```
 
-The Review setting is a command as shown, `model <the model ID>` or `none`. Read the file back and
-check that all three settings are saved.
+The Review setting is a command as shown, `model <the model ID>` or `none`. Request reviews from is
+`none` or a comma-separated list of GitHub logins and `<org>/<team-slug>` teams, such as
+`octocat, my-org/web-reviewers`. Read the file back and check that all four settings are saved.

@@ -77,9 +77,16 @@ const worktree = (pr) =>
     ? `\`${pr.worktree}\``
     : `\`${worktreePath(pr)}\` at the top of the repository, from \`git rev-parse --show-toplevel\``;
 
+const requestStep = (repo, number, reviewers) =>
+  reviewers.length
+    ? `
+3. Ask for reviews. When the repository's own \`AGENTS.md\` or \`CLAUDE.md\` says who reviews pull requests, ask them; otherwise ask ${reviewers.map((r) => `\`${r}\``).join(', ')}. Leave out the pull request's author and anyone already asked, and run \`gh pr edit ${number} --repo ${repo} --add-reviewer <login or org/team>\` once for each of the rest. A request GitHub refuses does not stop the handoff: say in the comment who could not be asked and why.`
+    : '';
+
 const shepherd = (
   repo,
   pr,
+  reviewers = [],
   number = pr.number,
 ) => `You run one round of getting pull request ${number} in ${repo}, the repository in your working folder, ready for review. ${UNATTENDED} When only a human can settle something, hand off as blocked and say what they must decide. The task below gives the mode: in local mode you make the code changes, in cloud mode Copilot cloud agent makes them.
 
@@ -131,12 +138,12 @@ The pull request is ready for review when all of these are true:
 When it is ready:
 
 1. Update every stale claim in the title and description. Keep the author's wording for the rest.
-2. Take it out of draft with \`gh pr ready ${number} --repo ${repo}\`. That can start an automatic review; if the rules ask for it, wait for it and handle what it finds before step 3.
-3. Post one comment: the check results, or that no check ran on the current head when none did, failures that also happen on the base branch, the local review result the task gives and anything a human still has to decide.
+2. Take it out of draft with \`gh pr ready ${number} --repo ${repo}\`. That can start an automatic review; if the rules ask for it, wait for it and handle what it finds before step 3.${requestStep(repo, number, reviewers)}
+${reviewers.length ? 4 : 3}. Post one comment: ${reviewers.length ? 'who you asked to review, ' : ''}the check results, or that no check ran on the current head when none did, failures that also happen on the base branch, the local review result the task gives and anything a human still has to decide.
 
 Hand off as ready only in a round where neither you nor Copilot changed the code, so the workflow can review new code first. After a push, return pushed or asked, unless the task says this is the last round.
 
-When the task says this is the last round and the pull request is not ready, post one comment that says what a human needs to do, and leave it in draft. Do the same when you are blocked.
+When the task says this is the last round and the pull request is not ready, post one comment that says what a human needs to do, and leave it in draft. Do the same when you are blocked.${reviewers.length ? ' Ask nobody to review a pull request you leave in draft or hand off as blocked.' : ''}
 
 Leave the worktree in place: the workflow removes it after the handoff.
 
@@ -199,6 +206,10 @@ const reviewCommand =
     ? reviewWith.command.trim()
     : '';
 const reviewing = Boolean(reviewModel || reviewCommand);
+const requestReviewers = (Array.isArray(input.requestReviewers) ? input.requestReviewers : [])
+  .filter((r) => typeof r === 'string')
+  .map((r) => r.trim().replace(/^@/, ''))
+  .filter((r) => /^[\w.-]+(\/[\w.-]+)?$/.test(r));
 const NO_REVIEW = 'No local review ran: setup found no other model to review with.';
 const viaCommand = reviewCommand
   ? `\n\nDo not review the change yourself. Write everything above this paragraph to a file in a new folder from \`mktemp -d\`, run the review with \`${reviewCommand}\`, with that file in place of \`<file>\`, as one Bash command with a timeout of 1800000 ms, and delete the folder. Return the verdict, findings, what it could not verify and the model it names. When the command fails, return not-run.`
@@ -257,7 +268,7 @@ async function rounds(pr) {
         ? `\n\nThe local reviewer's findings to check:\n${JSON.stringify(pending.findings, null, 2)}`
         : '';
     last = await agent(
-      `${shepherd(repo, pr)}\n\n## Task\n\nWork in ${pr.mode} mode. This is round ${round} of ${MAX_ROUNDS}.${
+      `${shepherd(repo, pr, requestReviewers)}\n\n## Task\n\nWork in ${pr.mode} mode. This is round ${round} of ${MAX_ROUNDS}.${
         final ? ' It is the last round: hand off either way.' : ''
       }\n\nLocal review result for the handoff comment: ${localReview ?? reviewText(null)}${findings}${answered}`,
       { label: `babysit #${pr.number} round ${round}`, phase: 'Babysit', schema: ROUND },

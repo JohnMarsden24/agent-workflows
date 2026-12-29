@@ -179,6 +179,10 @@ if (tickets.length === 0 || !tracker || !repo) {
 }
 
 const reviewWith = input.reviewer && typeof input.reviewer === 'object' ? input.reviewer : {};
+const requestReviewers = (Array.isArray(input.requestReviewers) ? input.requestReviewers : [])
+  .filter((r) => typeof r === 'string')
+  .map((r) => r.trim().replace(/^@/, ''))
+  .filter((r) => /^[\w.-]+(\/[\w.-]+)?$/.test(r));
 const reviewModel =
   typeof reviewWith.model === 'string' && reviewWith.model.trim()
     ? reviewWith.model.trim()
@@ -220,6 +224,7 @@ async function babysit(t, number, extra) {
     const run = await workflow('agent-workflows:run-babysit', {
       repo,
       reviewer: reviewWith,
+      requestReviewers,
       answers,
       prs: [{ number, mode: t.route === 'local' ? 'local' : 'cloud', ...extra }],
     });
