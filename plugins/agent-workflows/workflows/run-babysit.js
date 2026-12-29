@@ -81,7 +81,7 @@ const COMMENT_STEP =
   'Post one comment: the check results, or that no check ran on the current head when none did, failures that also happen on the base branch, the local review result the task gives and anything a human still has to decide.';
 const handoffSteps = (repo, number) =>
   requestReviews.length
-    ? `3. Request reviews with \`gh pr edit ${number} --repo ${repo} --add-reviewer ${requestReviews.join(',')}\`. When the repository's instructions say who reviews, request those reviewers instead. Leave out the pull request's author: GitHub refuses to request their review.
+    ? `3. Request each reviewer in its own call, so one refusal doesn't stop the rest: ${requestReviews.map((r) => `\`gh pr edit ${number} --repo ${repo} --add-reviewer ${r}\``).join(', ')}. When the repository's instructions say who reviews, request those reviewers instead, one call each. Leave out the pull request's author: GitHub refuses to request their review. Note each request GitHub refuses and its reason, then go on to the next.
 4. ${COMMENT_STEP} Name each reviewer GitHub refused in step 3 and its reason, and say the same in humanTodo.`
     : `3. ${COMMENT_STEP}`;
 
@@ -213,7 +213,7 @@ const viaCommand = reviewCommand
   : '';
 const by = (r) => (r?.model ? ` (${r.model})` : '');
 const passed = (r) => r.verdict === 'approve' || !r.findings?.length;
-const REVIEWER = /^[A-Za-z0-9][A-Za-z0-9-]*(\/[A-Za-z0-9][\w.-]*)?$/;
+const REVIEWER = /^[A-Za-z0-9][\w-]*(\/[A-Za-z0-9][\w.-]*)?$/;
 const requestReviews = Array.isArray(input.requestReviews)
   ? [
       ...new Set(
