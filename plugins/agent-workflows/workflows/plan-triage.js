@@ -28,6 +28,10 @@ const FOUND = {
   properties: {
     total: { type: 'integer', minimum: 0, description: 'how many tickets match it' },
     keys: { type: 'array', items: { type: 'string' }, description: 'the first keys, in its order' },
+    error: {
+      type: 'string',
+      description: "when the query couldn't run: what the tracker or tool said, in one sentence",
+    },
   },
 };
 
@@ -129,11 +133,24 @@ if (found.length === 0) {
   const listed = await agent(
     `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
 Write the selection as one query in the tracker's own syntax, such as JQL for Jira or a search for GitHub Issues.${scoped ? ` ${scoped}` : ''} Leave out closed and done tickets unless the selection asks for them. Order the results ${ORDER}, unless the selection asks for another order.
-Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order.`,
+Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order. When the query can't run, for example because access was refused or the session has expired, return what the tracker or tool said as the error, with a total of 0 and no keys.`,
     { label: 'find tickets', phase: 'Find', schema: FOUND },
   );
-  found = (listed?.keys ?? []).map(toKey).filter((k) => KEY.test(k));
-  if (listed) search = { total: listed.total ?? found.length };
+  const error = typeof listed?.error === 'string' ? listed.error.trim() : '';
+  if (!listed || error) {
+    const why = error || 'The search stopped without an answer.';
+    return {
+      started: true,
+      repo,
+      plan: [],
+      dropped: [],
+      elsewhere: [],
+      search: { error: why, tracker },
+      next: `The tracker could not be searched for "${select}". The access method tried was ${tracker}, and the search reported ${JSON.stringify(why.replace(/\.$/, ''))}. Say so in one line, naming that access method, and ask the user to restore access, such as by signing back in, and then run triage again.`,
+    };
+  }
+  found = (listed.keys ?? []).map(toKey).filter((k) => KEY.test(k));
+  search = { total: listed.total ?? found.length };
 }
 found = [...new Set(found)];
 const capped = found.slice(MAX_TICKETS);
