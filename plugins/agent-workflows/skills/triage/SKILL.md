@@ -67,7 +67,7 @@ Tickets that belong in another repository are not in the plan. The workflow retu
 
 When it returns a `search` with an `error`, the tracker could not be searched. Say so in one
 line, naming the access method it tried, and ask the user to restore access, such as by signing back
-in, before they ask again.
+in, before they ask again. Then stop: there is no plan to confirm or build.
 
 When it returns a `search` with more matching tickets than it planned, say how many, for example
 "Planning 20 of 143 matching tickets." When it reports tickets it left out, name them. When it
