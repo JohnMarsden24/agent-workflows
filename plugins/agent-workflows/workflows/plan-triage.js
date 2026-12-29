@@ -130,13 +130,21 @@ const scoped = scope
 let found = keys;
 let search = null;
 if (found.length === 0) {
-  const listed = await agent(
-    `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
+  let listed = null;
+  let failure = '';
+  try {
+    listed = await agent(
+      `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
 Write the selection as one query in the tracker's own syntax, such as JQL for Jira or a search for GitHub Issues.${scoped ? ` ${scoped}` : ''} Leave out closed and done tickets unless the selection asks for them. Order the results ${ORDER}, unless the selection asks for another order.
 Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order. When the query can't run, for example because access was refused or the session has expired, return what the tracker or tool said as the error, with a total of 0 and no keys.`,
-    { label: 'find tickets', phase: 'Find', schema: FOUND },
-  );
-  const error = typeof listed?.error === 'string' ? listed.error.trim() : '';
+      { label: 'find tickets', phase: 'Find', schema: FOUND },
+    );
+  } catch (err) {
+    failure = String(err?.message ?? err)
+      .trim()
+      .slice(0, 200);
+  }
+  const error = typeof listed?.error === 'string' ? listed.error.trim() : failure;
   if (!listed || error) {
     const why = error || 'The search stopped without an answer.';
     return {
@@ -146,7 +154,7 @@ Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. 
       dropped: [],
       elsewhere: [],
       search: { error: why, tracker },
-      next: `The tracker could not be searched for "${select}". The access method tried was ${tracker}, and the search reported ${JSON.stringify(why.replace(/\.$/, ''))}. Say so in one line, naming that access method, and ask the user to restore access, such as by signing back in, and then run triage again.`,
+      next: `The tracker could not be searched for "${select}". The access method tried was ${tracker}, and the search reported ${JSON.stringify(why.replace(/\.$/, ''))}. Say so in one line, naming that access method, and ask the user to restore access, such as by signing back in, before they run triage again. Then stop: there is no plan to confirm or build.`,
     };
   }
   found = (listed.keys ?? []).map(toKey).filter((k) => KEY.test(k));

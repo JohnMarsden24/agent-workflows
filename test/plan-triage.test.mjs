@@ -17,11 +17,11 @@ const workflow = new AsyncFunction(
 
 const TRACKER = 'Jira through the Atlassian MCP server';
 
-async function planSelection(findAnswer) {
-  const labels = [];
-  const agent = async (_prompt, { label }) => {
-    labels.push(label);
-    return label === 'find tickets' ? findAnswer : null;
+async function planSelection(find) {
+  const calls = [];
+  const agent = async (prompt, options) => {
+    calls.push({ prompt, ...options });
+    return options.label === 'find tickets' ? find() : null;
   };
   const pipeline = (items, fn) => Promise.all(items.map(fn));
   const result = await workflow(
@@ -30,23 +30,40 @@ async function planSelection(findAnswer) {
     () => {},
     pipeline,
   );
-  return { result, labels };
+  return { result, calls, labels: calls.map((c) => c.label) };
 }
 
 test('an expired session reports the error and the access method without researching', async () => {
-  const { result, labels } = await planSelection({
+  const { result, calls, labels } = await planSelection(() => ({
     total: 0,
     keys: [],
     error: 'The MCP session has expired.',
-  });
+  }));
   assert.deepEqual(labels, ['find tickets']);
+  assert.equal(calls[0].schema.properties.error.type, 'string');
+  assert.match(calls[0].prompt, /access was refused or the session has expired/);
+  assert.match(calls[0].prompt, /as the error/);
   assert.deepEqual(result.search, { error: 'The MCP session has expired.', tracker: TRACKER });
   assert.match(result.next, new RegExp(TRACKER));
+  assert.match(result.next, /Then stop: there is no plan to confirm or build/);
   assert.doesNotMatch(result.next, /No tickets matched/);
 });
 
+test('a find step that throws is reported as a failed search', async () => {
+  const { result, labels } = await planSelection(() => {
+    throw new Error('MCP server atlassian needs authentication');
+  });
+  assert.deepEqual(labels, ['find tickets']);
+  assert.deepEqual(result.search, {
+    error: 'MCP server atlassian needs authentication',
+    tracker: TRACKER,
+  });
+  assert.match(result.next, new RegExp(TRACKER));
+  assert.match(result.next, /restore access/);
+});
+
 test('a find step with no answer is reported as a failed search', async () => {
-  const { result, labels } = await planSelection(null);
+  const { result, labels } = await planSelection(() => null);
   assert.deepEqual(labels, ['find tickets']);
   assert.equal(result.search.tracker, TRACKER);
   assert.ok(result.search.error);
@@ -54,6 +71,6 @@ test('a find step with no answer is reported as a failed search', async () => {
 });
 
 test('a search that runs and matches nothing says no tickets matched', async () => {
-  const { result } = await planSelection({ total: 0, keys: [] });
+  const { result } = await planSelection(() => ({ total: 0, keys: [] }));
   assert.match(result.next, /^No tickets matched/);
 });
