@@ -28,6 +28,10 @@ const FOUND = {
   properties: {
     total: { type: 'integer', minimum: 0, description: 'how many tickets match it' },
     keys: { type: 'array', items: { type: 'string' }, description: 'the first keys, in its order' },
+    error: {
+      type: 'string',
+      description: "when the query couldn't run: what the tracker or tool said, in one sentence",
+    },
   },
 };
 
@@ -126,14 +130,40 @@ const scoped = scope
 let found = keys;
 let search = null;
 if (found.length === 0) {
-  const listed = await agent(
-    `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
+  let listed = null;
+  let failure = '';
+  try {
+    listed = await agent(
+      `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
 Write the selection as one query in the tracker's own syntax, such as JQL for Jira or a search for GitHub Issues.${scoped ? ` ${scoped}` : ''} Leave out closed and done tickets unless the selection asks for them. Order the results ${ORDER}, unless the selection asks for another order.
-Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order.`,
-    { label: 'find tickets', phase: 'Find', schema: FOUND },
-  );
+Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order. When the query can't run, for example because access was refused or the session has expired, return what the tracker or tool said as the error, with a total of 0 and no keys.`,
+      { label: 'find tickets', phase: 'Find', schema: FOUND },
+    );
+  } catch (err) {
+    failure = String(err?.message ?? err)
+      .trim()
+      .slice(0, 200);
+  }
+  const error = typeof listed?.error === 'string' ? listed.error.trim() : failure;
   found = (listed?.keys ?? []).map(toKey).filter((k) => KEY.test(k));
-  if (listed) search = { total: listed.total ?? found.length };
+  const total = listed?.total ?? found.length;
+  let why = error;
+  if (!why && !listed) why = 'The search stopped without an answer.';
+  if (!why && total > 0 && found.length === 0) {
+    why = `The search reported ${total} matching tickets but returned no usable keys.`;
+  }
+  if (why) {
+    return {
+      started: true,
+      repo,
+      plan: [],
+      dropped: [],
+      elsewhere: [],
+      search: { error: why, tracker },
+      next: `The tracker could not be searched for "${select}". The access method tried was ${tracker}, and the search reported ${JSON.stringify(why.replace(/\.$/, ''))}. Say so in one line, naming that access method, and ask the user to restore access, such as by signing back in, before they run triage again. Then stop: there is no plan to confirm or build.`,
+    };
+  }
+  search = { total };
 }
 found = [...new Set(found)];
 const capped = found.slice(MAX_TICKETS);
