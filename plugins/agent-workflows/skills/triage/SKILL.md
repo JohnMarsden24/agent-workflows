@@ -5,7 +5,7 @@ description:
   review, built locally or by Copilot cloud agent. Use when someone asks to triage, pick up or work
   tickets or issues from Jira, Linear, GitHub Issues or another tracker.'
 metadata:
-  version: 4.0.0
+  version: 4.1.0
   originRepository: JohnMarsden24/agent-workflows
 ---
 
@@ -83,7 +83,8 @@ each one in the same message, once for the whole run. Keep each answer word for 
 ## 5. Start the build
 
 Pass setup's Review setting as `reviewer`: `{ "command": "<the command>" }` for a command,
-`{ "model": "<the model ID>" }` for a model, or `{}` for `none`.
+`{ "model": "<the model ID>" }` for a model, or `{}` for `none`. Pass setup's "Request reviews
+from" setting as `requestReviews`: a list of its users and teams, or `[]` for `none`.
 
 Call the Workflow tool with `name: "agent-workflows:run-triage"` and these `args`, with the
 confirmed `local` and `copilot` rows:
@@ -93,6 +94,7 @@ confirmed `local` and `copilot` rows:
   "tracker": "<the tracker and how setup says this session reads it>",
   "repo": "<owner/repo>",
   "reviewer": { "command": "<the command>" },
+  "requestReviews": ["octocat", "my-org/web-team"],
   "answers": [{ "question": "<a question from the plan>", "answer": "<the user's answer>" }],
   "tickets": [
     {

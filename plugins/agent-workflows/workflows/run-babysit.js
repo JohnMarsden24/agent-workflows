@@ -77,6 +77,11 @@ const worktree = (pr) =>
     ? `\`${pr.worktree}\``
     : `\`${worktreePath(pr)}\` at the top of the repository, from \`git rev-parse --show-toplevel\``;
 
+const requestStep = (repo, number) =>
+  requestReviews.length
+    ? `\n4. Request reviews with \`gh pr edit ${number} --repo ${repo} --add-reviewer ${requestReviews.join(',')}\`. When the repository's instructions say who reviews, request those reviewers instead. Leave out the pull request's author: GitHub refuses to request their review. When GitHub refuses a reviewer, say which one and why in humanTodo.`
+    : '';
+
 const shepherd = (
   repo,
   pr,
@@ -132,7 +137,7 @@ When it is ready:
 
 1. Update every stale claim in the title and description. Keep the author's wording for the rest.
 2. Take it out of draft with \`gh pr ready ${number} --repo ${repo}\`. That can start an automatic review; if the rules ask for it, wait for it and handle what it finds before step 3.
-3. Post one comment: the check results, or that no check ran on the current head when none did, failures that also happen on the base branch, the local review result the task gives and anything a human still has to decide.
+3. Post one comment: the check results, or that no check ran on the current head when none did, failures that also happen on the base branch, the local review result the task gives and anything a human still has to decide.${requestStep(repo, number)}
 
 Hand off as ready only in a round where neither you nor Copilot changed the code, so the workflow can review new code first. After a push, return pushed or asked, unless the task says this is the last round.
 
@@ -205,6 +210,16 @@ const viaCommand = reviewCommand
   : '';
 const by = (r) => (r?.model ? ` (${r.model})` : '');
 const passed = (r) => r.verdict === 'approve' || !r.findings?.length;
+const REVIEWER = /^[A-Za-z0-9][A-Za-z0-9-]*(\/[A-Za-z0-9][\w.-]*)?$/;
+const requestReviews = Array.isArray(input.requestReviews)
+  ? [
+      ...new Set(
+        input.requestReviews
+          .map((r) => (typeof r === 'string' ? r.trim().replace(/^@/, '') : ''))
+          .filter((r) => REVIEWER.test(r)),
+      ),
+    ]
+  : [];
 const answers = Array.isArray(input.answers)
   ? input.answers.filter(
       (a) =>
