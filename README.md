@@ -57,11 +57,6 @@ handed to you.
 Every run ends with a handoff: a pull request handed to you, ready to review and merge or with a
 comment saying what's left.
 
-GitHub holds CI runs on Copilot's commits until someone approves them. Babysit approves them with
-your GitHub account, so CI can run code you haven't read. If the change touches `.github/`, babysit
-leaves the runs for you to approve. If you don't want that for a repo, leave it out of your
-settings.
-
 ## Get started
 
 ```text
