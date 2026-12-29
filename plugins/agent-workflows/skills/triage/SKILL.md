@@ -65,6 +65,11 @@ The workflow returns one row per ticket with a route:
 Tickets that belong in another repository are not in the plan. The workflow returns them as
 `elsewhere`.
 
+When it returns a `search` with an `error`, the tracker could not be searched, which is not the same
+as no tickets matching. Say that triage could not read the tracker, the access method it tried and
+the error, and ask the user to check that access, for example by signing back in. Don't ask for
+another selection.
+
 When it returns a `search` with more matching tickets than it planned, say how many, for example
 "Planning 20 of 143 matching tickets." When it reports tickets it left out, name them. When it
 returns tickets `elsewhere`, say how many in one line, for example "Left out 4 tickets that belong

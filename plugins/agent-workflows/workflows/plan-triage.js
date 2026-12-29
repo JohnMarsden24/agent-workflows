@@ -28,6 +28,11 @@ const FOUND = {
   properties: {
     total: { type: 'integer', minimum: 0, description: 'how many tickets match it' },
     keys: { type: 'array', items: { type: 'string' }, description: 'the first keys, in its order' },
+    error: {
+      type: 'string',
+      description:
+        'when the query could not run or the tracker could not be read: why, as the tracker said it; empty when the query ran, even with no results',
+    },
   },
 };
 
@@ -129,11 +134,27 @@ if (found.length === 0) {
   const listed = await agent(
     `Find the tickets that match this selection: "${select}". ${readOnly(tracker)}
 Write the selection as one query in the tracker's own syntax, such as JQL for Jira or a search for GitHub Issues.${scoped ? ` ${scoped}` : ''} Leave out closed and done tickets unless the selection asks for them. Order the results ${ORDER}, unless the selection asks for another order.
-Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order.`,
+Run it once, asking for the first ${MAX_TICKETS} keys and the total that match. Return the total and those keys in the query's order.
+When the query could not run, because access expired, you are signed out, the tool or command is missing or failed, or the tracker returned an error, do not report it as no results: return a total of 0, no keys and the error, as the tracker gave it. Return an empty error only when the query ran.`,
     { label: 'find tickets', phase: 'Find', schema: FOUND },
   );
-  found = (listed?.keys ?? []).map(toKey).filter((k) => KEY.test(k));
-  if (listed) search = { total: listed.total ?? found.length };
+  const failed = !listed
+    ? 'The search stopped without an answer.'
+    : typeof listed.error === 'string'
+      ? listed.error.trim()
+      : '';
+  if (failed) {
+    return {
+      started: true,
+      plan: [],
+      dropped: [],
+      elsewhere: [],
+      search: { error: failed, tracker },
+      next: `The tracker could not be searched, so no tickets were planned. This is not a search with no results. Say in one line that triage could not read the tracker with ${tracker}, give the error, and tell the user to check that access, for example by signing back in, then ask again. Do not ask for another selection.`,
+    };
+  }
+  found = (listed.keys ?? []).map(toKey).filter((k) => KEY.test(k));
+  search = { total: listed.total ?? found.length };
 }
 found = [...new Set(found)];
 const capped = found.slice(MAX_TICKETS);
